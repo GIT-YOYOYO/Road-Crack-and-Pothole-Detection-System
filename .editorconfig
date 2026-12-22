@@ -1,0 +1,18 @@
+root = true
+
+# 所有文件统一：UTF-8、LF、末尾留一个换行、去掉行尾空格、缩进 4 空格
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# 配置/文档类文件用 2 空格缩进
+[*.{yaml,yml,json,toml,md}]
+indent_size = 2
+
+# Markdown 行尾两个空格有语义（强制换行），不要去掉
+[*.md]
+trim_trailing_whitespace = false
