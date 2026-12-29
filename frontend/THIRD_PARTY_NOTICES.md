@@ -1,14 +1,22 @@
 # 第三方组件与素材说明
 
-本前端包含以下第三方组件与素材，提交或发布时请保留相应署名与许可声明。
+本前端与 AI 助手包含以下第三方组件与素材，提交或发布时请保留相应署名与许可声明。
 
 | 组件 / 素材 | 用途 | 许可 | 来源 |
 | --- | --- | --- | --- |
 | ONNX Runtime Web 1.19.2 | 浏览器端 ONNX 推理（`assets/ort/`） | MIT License | <https://github.com/microsoft/onnxruntime> |
+| ONNX Runtime (Python) 1.32.0 | Agent `detect_damage` 工具的 ONNX 推理 | MIT License | <https://github.com/microsoft/onnxruntime> |
+| OpenAI Python SDK | Agent 的 OpenAI 兼容客户端 | Apache-2.0 | <https://github.com/openai/openai-python> |
+| Ollama | 本机大模型服务 | MIT License | <https://ollama.com/> |
+| Qwen2.5-7B-Instruct | AI 助手默认本地对话模型 | 以模型卡许可为准 | <https://github.com/QwenLM/Qwen2.5> |
 | Ultralytics YOLOv8 | 检测模型架构、训练与导出工具 | AGPL-3.0 | <https://github.com/ultralytics/ultralytics> |
 | 本项目训练的 YOLOv8n 权重 | 当前附带的路面病害检测模型（`assets/model/road-damage-yolov8n.onnx`） | AGPL-3.0（作为 Ultralytics 衍生权重） | 本项目 `RDD2022 China_MotorBike` 训练结果 |
 | RDD2022（Road Damage Dataset） | `assets/samples/` 中的示例道路图像 | CC BY-SA 4.0 | <https://huggingface.co/datasets/dronefreak/RDD2022> |
 | RDD2022 论文 | 数据集引用 | 论文引用 | Arya et al., arXiv:2209.08538 |
+
+## AI 模型许可提示
+
+AI 助手的默认本地模型为 Qwen2.5-7B-Instruct，模型权重由 Ollama 单独管理，许可条款以模型卡为准；本项目不随仓库分发该模型权重。使用或再分发模型前请核对其许可。
 
 ## 模型许可提示
 

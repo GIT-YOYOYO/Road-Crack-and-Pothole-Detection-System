@@ -22,6 +22,7 @@
     detect: { crumb: "检测中心", title: "检测中心 · 路眸 RoadEye" },
     history: { crumb: "检测历史", title: "检测历史 · 路眸 RoadEye" },
     analytics: { crumb: "数据分析", title: "数据分析 · 路眸 RoadEye" },
+    agent: { crumb: "AI 助手", title: "AI 助手 · 路眸 RoadEye" },
     model: { crumb: "模型信息", title: "模型信息 · 路眸 RoadEye" },
   };
   const TONES = {
@@ -48,6 +49,14 @@
     lastDurationMs: null,
     error: null,
     loadedFromHistory: false,
+    agent: {
+      health: null,
+      healthLoading: false,
+      messages: [],
+      busy: false,
+      greeted: false,
+      useContext: true,
+    },
   };
 
   const els = {};
@@ -1448,6 +1457,446 @@
   }
 
   /* =========================================================
+     AI assistant (lightweight agent)
+     ========================================================= */
+
+  const AGENT_GREETING =
+    "你好，我是道路病害分析助手。可以结合当前检测结果、历史统计和养护规范，为你分析风险并给出养护建议。";
+
+  function formatAgentTime(value) {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function formatAgentText(value) {
+    let text = escapeHtml(value == null ? "" : value);
+    text = text.replace(/\*\*([\s\S]*?)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/^#{1,6}\s*(.+)$/gm, "<strong>$1</strong>");
+    text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    return text;
+  }
+
+  function agentHistorySummary() {
+    if (!state.history.length) return null;
+    const counts = {};
+    CLASSES.forEach((item) => {
+      counts[item.id] = 0;
+    });
+    state.history.forEach((record) => {
+      record.detections.forEach((detection) => {
+        if (counts[detection.cls] != null) counts[detection.cls] += 1;
+      });
+    });
+    return {
+      records: state.history.length,
+      total: countAllDetections(state.history),
+      average: averageAllConfidence(state.history),
+      high: state.history.filter((record) => assessRisk(record.detections).key === "high").length,
+      medium: state.history.filter((record) => assessRisk(record.detections).key === "medium").length,
+      counts,
+    };
+  }
+
+  function buildAgentContext() {
+    const parts = [];
+    if (state.currentImage) {
+      const size =
+        state.currentImage.width && state.currentImage.height
+          ? `（${state.currentImage.width} × ${state.currentImage.height}）`
+          : "";
+      parts.push(`当前图像：${state.currentImage.name || "未命名图像"}${size}`);
+    }
+
+    if (state.detections && state.detections.length) {
+      const counts = classCounts(state.detections);
+      const risk = assessRisk(state.detections);
+      const average = averageConfidence(state.detections);
+      parts.push(
+        `当前检测：共 ${state.detections.length} 处目标，风险等级：${risk.zh}，平均置信度：${
+          average != null ? `${(average * 100).toFixed(1)}%` : "暂无"
+        }。`
+      );
+      parts.push(
+        "类别统计：" +
+          CLASSES.map((item) => `${item.code} ${item.zh} ×${counts[item.id]}`).join("，")
+      );
+      parts.push(`参数：置信度阈值 ${state.settings.conf}，NMS IoU ${state.settings.iou}。`);
+      const presentClasses = CLASSES.filter((item) => counts[item.id] > 0);
+      parts.push(
+        "养护参考（前端知识库）：" +
+          presentClasses.map((item) => `${item.code} ${item.zh}：${item.advice}`).join("；")
+      );
+      parts.push("当前检测明细（按置信度降序）：");
+      state.detections.slice(0, 10).forEach((item, index) => {
+        const cls = classOf(item);
+        parts.push(
+          `${index + 1}. ${cls.code} ${cls.zh}，置信度 ${(item.conf * 100).toFixed(1)}%，框面积占比 ${(
+            getBoxArea(item.box) * 100
+          ).toFixed(1)}%`
+        );
+      });
+      if (state.detections.length > 10) {
+        parts.push(`其余 ${state.detections.length - 10} 处未列出。`);
+      }
+    } else if (state.currentImage) {
+      parts.push("当前图像尚未生成检测结果。");
+    } else {
+      parts.push("当前没有载入检测图像。");
+    }
+
+    const summary = agentHistorySummary();
+    if (summary) {
+      parts.push(
+        `历史检测：${summary.records} 条记录，累计 ${summary.total} 处目标，平均置信度 ${
+          summary.average != null ? `${(summary.average * 100).toFixed(1)}%` : "暂无"
+        }，高风险 ${summary.high} 条，中风险 ${summary.medium} 条。`
+      );
+      parts.push(
+        "历史类别统计：" +
+          CLASSES.map((item) => `${item.code} ${item.zh} ×${summary.counts[item.id]}`).join("，")
+      );
+      parts.push(
+        "最近记录：" +
+          state.history
+            .slice(0, 3)
+            .map((record) => `${record.name}（${formatRecordTime(record.createdAt)}，${record.detections.length} 处）`)
+            .join("；")
+      );
+    } else {
+      parts.push("暂无历史检测记录。");
+    }
+
+    if (!state.currentImage && !state.history.length) return "";
+    return parts.join("\n");
+  }
+
+  function renderAgentContext() {
+    if (!els.agentContext) return;
+    const image = state.currentImage;
+    const detections = state.detections;
+    const summary = agentHistorySummary();
+    if (!image && !summary) {
+      els.agentContext.innerHTML = `
+        <div class="agent-context-empty">
+          <span>还没有检测结果。完成一次检测后，检测内容会自动进入 AI 助手的上下文。</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="goto-detect">前往检测中心</button>
+        </div>
+      `;
+      if (els.agentContextBadge) els.agentContextBadge.textContent = "暂无";
+      return;
+    }
+
+    const pieces = [];
+    if (image) {
+      const sizeText =
+        image.width && image.height ? `${image.width} × ${image.height}` : "当前图像";
+      pieces.push(`
+        <div class="agent-context-image">
+          <img src="${escapeHtml(image.src)}" alt="当前检测图像">
+          <div class="agent-context-image-copy">
+            <strong>${escapeHtml(image.name || "未命名图像")}</strong>
+            <span>${escapeHtml(sizeText)}</span>
+          </div>
+        </div>
+      `);
+      if (detections && detections.length) {
+        const risk = assessRisk(detections);
+        const counts = classCounts(detections);
+        pieces.push(`
+          <div class="agent-context-stats">
+            <div class="agent-context-stat"><span>当前目标</span><strong>${detections.length}</strong></div>
+            <div class="agent-context-stat"><span>风险等级</span><strong class="risk-${escapeHtml(risk.key)}">${escapeHtml(risk.zh)}</strong></div>
+            <div class="agent-context-stat"><span>历史记录</span><strong>${state.history.length}</strong></div>
+            <div class="agent-context-stat"><span>累计目标</span><strong>${summary ? summary.total : 0}</strong></div>
+          </div>
+        `);
+        const chips = CLASSES.filter((item) => counts[item.id] > 0)
+          .map(
+            (item) =>
+              `<span class="agent-class-chip" style="color:${escapeHtml(item.color)}"><i></i>${escapeHtml(item.code)} ×${counts[item.id]}</span>`
+          )
+          .join("");
+        if (chips) pieces.push(`<div class="agent-context-classes">${chips}</div>`);
+      } else {
+        pieces.push(`<div class="agent-context-history">当前图像还没有检测结果，完成检测后会进入上下文。</div>`);
+      }
+    } else {
+      pieces.push(`
+        <div class="agent-context-empty">
+          <span>当前没有打开的检测图像。</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="goto-detect">前往检测中心</button>
+        </div>
+      `);
+    }
+
+    if (summary) {
+      pieces.push(
+        `<div class="agent-context-history">历史：${summary.records} 条 · 累计 ${summary.total} 处 · 高风险 ${summary.high} 条 · 中风险 ${summary.medium} 条</div>`
+      );
+    }
+    els.agentContext.innerHTML = pieces.join("");
+    if (els.agentContextBadge) els.agentContextBadge.textContent = image ? "实时" : "仅历史";
+  }
+
+  function updateAgentHealthUI() {
+    if (!els.agentHealthChip || !els.agentStatusBadge) return;
+    els.agentHealthChip.classList.remove("is-loading", "is-ok", "is-error");
+    els.agentStatusBadge.classList.remove("is-ok", "is-error");
+
+    if (state.agent.healthLoading) {
+      els.agentHealthChip.classList.add("is-loading");
+      els.agentHealthChipText.textContent = "检查服务";
+      els.agentStatusBadge.textContent = "检查服务中…";
+      els.agentHealthChip.removeAttribute("title");
+      els.agentStatusBadge.removeAttribute("title");
+      return;
+    }
+
+    if (state.agent.health && state.agent.health.ok) {
+      const title = `${state.agent.health.model} · ${state.agent.health.base_url}`;
+      els.agentHealthChip.classList.add("is-ok");
+      els.agentHealthChipText.textContent = "本地 AI 已就绪";
+      els.agentStatusBadge.classList.add("is-ok");
+      els.agentStatusBadge.textContent = "AI 就绪";
+      els.agentHealthChip.title = title;
+      els.agentStatusBadge.title = title;
+      return;
+    }
+
+    if (state.agent.health) {
+      const error = state.agent.health.error || "Agent 服务不可用";
+      els.agentHealthChip.classList.add("is-error");
+      els.agentHealthChipText.textContent = "AI 不可用";
+      els.agentStatusBadge.classList.add("is-error");
+      els.agentStatusBadge.textContent = "AI 不可用";
+      els.agentHealthChip.title = error;
+      els.agentStatusBadge.title = error;
+      return;
+    }
+
+    els.agentHealthChip.classList.add("is-loading");
+    els.agentHealthChipText.textContent = "检查服务";
+    els.agentStatusBadge.textContent = "检查服务中…";
+  }
+
+  function renderAgentModelInfo() {
+    if (!els.agentModelInfo) return;
+    const health = state.agent.health;
+    const tools = ["detect_damage", "get_damage_stats", "query_maintenance_spec"]
+      .map((name) => `<span class="agent-tool">${escapeHtml(name)}</span>`)
+      .join("");
+
+    if (state.agent.healthLoading) {
+      els.agentModelInfo.innerHTML = `<div class="agent-model-empty">正在检查本地 Agent 服务…</div>`;
+      return;
+    }
+    if (!health) {
+      els.agentModelInfo.innerHTML = `<div class="agent-model-empty">正在等待服务检查。</div>`;
+      return;
+    }
+
+    const modelRows = `
+      <div class="agent-info-rows">
+        <div class="agent-info-row"><span>模型</span><strong>${escapeHtml(health.model || "未配置")}</strong></div>
+        <div class="agent-info-row"><span>服务地址</span><strong>${escapeHtml(health.base_url || "未配置")}</strong></div>
+        <div class="agent-info-row"><span>工具</span><strong>${health.ok ? "3 个已就绪" : "待检查"}</strong></div>
+      </div>
+    `;
+
+    if (!health.ok) {
+      els.agentModelInfo.innerHTML = `
+        <div class="agent-health-row is-error"><i></i><span>${escapeHtml(health.error || "Agent 服务不可用")}</span></div>
+        <div class="agent-info-note">请确认本机 Ollama 已启动，且已使用项目虚拟环境启动页面（start_frontend.bat 或 serve.py）。模型与工具需要 openai、onnxruntime 等依赖。</div>
+        ${modelRows}
+      `;
+      return;
+    }
+
+    els.agentModelInfo.innerHTML = `
+      <div class="agent-health-row"><i></i><span>Ollama 已连接</span></div>
+      ${modelRows}
+      <div class="agent-tools">${tools}</div>
+      <div class="agent-info-note">AI 输出仅作为辅助参考，请结合现场复核与养护规范综合判断。</div>
+    `;
+  }
+
+  function renderAgentMessages() {
+    if (!els.chatMessages) return;
+    const blocks = state.agent.messages
+      .map((message) => {
+        const isUser = message.role === "user";
+        const isError = Boolean(message.error);
+        const meta = [];
+        if (!isUser && message.steps) meta.push(`${message.steps} 步`);
+        if (!isUser && typeof message.elapsed_ms === "number") {
+          meta.push(`${(message.elapsed_ms / 1000).toFixed(1)} 秒`);
+        }
+        const metaText = meta.length ? `<span>${escapeHtml(meta.join(" · "))}</span>` : "";
+        const trace =
+          !isUser && Array.isArray(message.tool_trace) && message.tool_trace.length
+            ? `<details class="chat-trace"><summary>工具调用 ${message.tool_trace.length} 次</summary><pre>${escapeHtml(
+                JSON.stringify(message.tool_trace, null, 2)
+              )}</pre></details>`
+            : "";
+        return `
+          <div class="chat-message ${isUser ? "is-user" : "is-assistant"} ${isError ? "is-error" : ""}">
+            <div class="chat-avatar">${isUser ? "我" : icon("sparkle", "icon icon-sm")}</div>
+            <div class="chat-body">
+              <div class="chat-meta">${isUser ? "我" : "AI 助手"} <span>${escapeHtml(formatAgentTime(message.at))}</span>${metaText}</div>
+              <div class="chat-bubble">${isUser ? escapeHtml(message.content || "") : formatAgentText(message.content || "")}</div>
+              ${trace}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const typing = state.agent.busy
+      ? `
+        <div class="chat-message is-assistant chat-typing">
+          <div class="chat-avatar">${icon("sparkle", "icon icon-sm")}</div>
+          <div class="chat-body">
+            <div class="chat-meta">AI 助手</div>
+            <div class="chat-bubble"><span>正在思考</span><span class="chat-typing-dots"><i></i><i></i><i></i></span></div>
+          </div>
+        </div>
+      `
+      : "";
+
+    els.chatMessages.innerHTML = blocks + typing;
+    requestAnimationFrame(() => {
+      els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    });
+  }
+
+  function updateAgentControls() {
+    if (!els.chatSend) return;
+    els.chatSend.disabled = state.agent.busy;
+    const label = els.chatSend.querySelector("span");
+    if (label) label.textContent = state.agent.busy ? "思考中" : "发送";
+    if (els.chatSuggestions) {
+      $$(".suggestion-chip", els.chatSuggestions).forEach((button) => {
+        button.disabled = state.agent.busy;
+      });
+    }
+  }
+
+  function renderAgentPage() {
+    if (!state.agent.greeted) {
+      state.agent.messages.push({
+        role: "assistant",
+        content: AGENT_GREETING,
+        at: new Date().toISOString(),
+      });
+      state.agent.greeted = true;
+    }
+    if (els.chatUseContext) els.chatUseContext.checked = state.agent.useContext;
+    renderAgentContext();
+    updateAgentHealthUI();
+    renderAgentModelInfo();
+    renderAgentMessages();
+    updateAgentControls();
+    if (!state.agent.health && !state.agent.healthLoading) checkAgentHealth();
+  }
+
+  async function checkAgentHealth(force) {
+    if (state.agent.healthLoading) return;
+    if (!force && state.agent.health) return;
+    state.agent.healthLoading = true;
+    updateAgentHealthUI();
+    renderAgentModelInfo();
+    try {
+      const response = await fetch("/api/agent/health", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail =
+          data.error ||
+          (response.status === 404
+            ? "未找到 Agent 接口，请使用 start_frontend.bat 或 serve.py 启动页面。"
+            : `HTTP ${response.status}`);
+        throw new Error(detail);
+      }
+      state.agent.health = data;
+    } catch (error) {
+      state.agent.health = {
+        ok: false,
+        agent: false,
+        ollama: false,
+        error: error && error.message ? error.message : "无法连接 Agent 服务",
+      };
+    } finally {
+      state.agent.healthLoading = false;
+      updateAgentHealthUI();
+      renderAgentModelInfo();
+    }
+  }
+
+  async function sendAgentMessage(text) {
+    if (state.agent.busy) return;
+    const message = String(text || "").trim();
+    if (!message) return;
+
+    state.agent.messages.push({
+      role: "user",
+      content: message,
+      at: new Date().toISOString(),
+    });
+    state.agent.busy = true;
+    if (els.chatInput) els.chatInput.value = "";
+    updateAgentControls();
+    renderAgentMessages();
+
+    const context = state.agent.useContext ? buildAgentContext() : "";
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 240000);
+
+    try {
+      const response = await fetch("/api/agent/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, context }),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        const detail =
+          data.error ||
+          (response.status === 404
+            ? "未找到 Agent 接口，请使用 start_frontend.bat 或 serve.py 启动页面。"
+            : `请求失败（${response.status}）`);
+        throw new Error(detail);
+      }
+      state.agent.messages.push({
+        role: "assistant",
+        content: data.answer || "AI 未返回内容。",
+        steps: data.steps,
+        tool_trace: data.tool_trace,
+        elapsed_ms: data.elapsed_ms,
+        at: new Date().toISOString(),
+      });
+    } catch (error) {
+      const detail =
+        error && error.name === "AbortError"
+          ? "AI 响应超时，请稍后重试。"
+          : error && error.message
+            ? error.message
+            : "无法连接 Agent 服务，请确认页面通过 serve.py 启动且 Ollama 正在运行。";
+      state.agent.messages.push({
+        role: "assistant",
+        content: `请求未完成：${detail}`,
+        error: true,
+        at: new Date().toISOString(),
+      });
+    } finally {
+      window.clearTimeout(timeout);
+      state.agent.busy = false;
+      updateAgentControls();
+      renderAgentMessages();
+    }
+  }
+
+  /* =========================================================
      chrome and navigation
      ========================================================= */
 
@@ -1495,6 +1944,7 @@
     if (page === "detect") renderDetectionPage();
     else if (page === "history") renderHistory();
     else if (page === "analytics") renderAnalytics();
+    else if (page === "agent") renderAgentPage();
     else if (page === "model") updateModelFields();
 
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -2095,6 +2545,26 @@
       }
     });
 
+    // AI assistant
+    els.chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendAgentMessage(els.chatInput.value);
+    });
+    els.chatInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        els.chatForm.requestSubmit();
+      }
+    });
+    els.chatSuggestions.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-suggestion]");
+      if (button) sendAgentMessage(button.dataset.suggestion);
+    });
+    els.chatUseContext.addEventListener("change", (event) => {
+      state.agent.useContext = event.target.checked;
+    });
+    els.agentHealthRefresh.addEventListener("click", () => checkAgentHealth(true));
+
     // confirmation dialog
     els.dialogOk.addEventListener("click", () => {
       const action = pendingConfirm;
@@ -2198,6 +2668,20 @@
     els.modelMetrics = $("#model-metrics");
     els.modelClassLegend = $("#model-class-legend");
     els.modelClassTable = $("#model-class-table");
+
+    els.agentHealthChip = $("#agent-health-chip");
+    els.agentHealthChipText = $("#agent-health-chip-text");
+    els.agentStatusBadge = $("#agent-status-badge");
+    els.chatMessages = $("#chat-messages");
+    els.chatSuggestions = $("#chat-suggestions");
+    els.chatForm = $("#chat-form");
+    els.chatInput = $("#chat-input");
+    els.chatSend = $("#chat-send");
+    els.chatUseContext = $("#chat-use-context");
+    els.agentContext = $("#agent-context");
+    els.agentContextBadge = $("#agent-context-badge");
+    els.agentModelInfo = $("#agent-model-info");
+    els.agentHealthRefresh = $("#agent-health-refresh");
 
     els.dialog = $("#confirm-dialog");
     els.dialogTitle = $("#confirm-title");

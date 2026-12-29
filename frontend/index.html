@@ -52,6 +52,11 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg>
           <span>数据分析</span>
         </a>
+        <a class="nav-item" href="#agent" data-route="agent">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg>
+          <span>AI 助手</span>
+          <span class="nav-count">AI</span>
+        </a>
         <a class="nav-item" href="#model" data-route="model">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chip"/></svg>
           <span>模型信息</span>
@@ -328,6 +333,74 @@
               </header>
               <div class="chart-body" id="advice-content"></div>
             </section>
+          </div>
+        </section>
+
+        <!-- 轻量 Agent -->
+        <section class="page" id="page-agent" data-page="agent" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <span class="eyebrow"><i></i>LIGHTWEIGHT AGENT</span>
+              <h1>AI 养护助手</h1>
+              <p>基于本地 Ollama 模型，结合当前检测结果、历史统计与养护规范工具，给出分析与养护建议。</p>
+            </div>
+            <div class="page-head-side">
+              <span class="head-chip agent-health-chip" id="agent-health-chip">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg>
+                <span id="agent-health-chip-text">检查服务</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="agent-layout">
+            <section class="panel agent-chat-panel">
+              <header class="panel-head">
+                <div class="panel-title"><span class="step-index">AI</span>对话</div>
+                <span class="mini-badge" id="agent-status-badge">检查服务中…</span>
+              </header>
+              <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+              <div class="chat-suggestions" id="chat-suggestions" aria-label="快捷问题">
+                <button type="button" class="suggestion-chip" data-suggestion="请分析当前检测结果，逐一覆盖所有类别，并给出风险判断与养护建议。">分析当前检测结果</button>
+                <button type="button" class="suggestion-chip" data-suggestion="请根据当前上下文，按优先级给出养护建议。">养护优先级建议</button>
+                <button type="button" class="suggestion-chip" data-suggestion="请汇总当前历史检测统计，并说明主要病害类型。">汇总历史统计</button>
+                <button type="button" class="suggestion-chip" data-suggestion="D40 坑槽应该如何处理？">D40 坑槽怎么处理？</button>
+              </div>
+              <form class="chat-composer" id="chat-form">
+                <div class="chat-composer-row">
+                  <textarea id="chat-input" rows="2" maxlength="4000" placeholder="输入问题，例如：当前检测结果有哪些风险？" aria-label="向 AI 助手提问"></textarea>
+                  <button type="submit" class="btn btn-primary chat-send-btn" id="chat-send">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                    <span>发送</span>
+                  </button>
+                </div>
+                <div class="chat-composer-meta">
+                  <label class="chat-context-toggle">
+                    <input type="checkbox" id="chat-use-context" checked>
+                    <span>附带当前检测结果与历史统计</span>
+                  </label>
+                  <span class="chat-shortcut">Enter 发送 · Shift+Enter 换行</span>
+                </div>
+              </form>
+            </section>
+
+            <aside class="agent-side">
+              <section class="panel agent-context-panel">
+                <header class="panel-head">
+                  <div class="panel-title">当前上下文</div>
+                  <span class="mini-badge" id="agent-context-badge">实时</span>
+                </header>
+                <div class="agent-context-body" id="agent-context"></div>
+              </section>
+              <section class="panel agent-model-panel">
+                <header class="panel-head">
+                  <div class="panel-title">Agent 状态</div>
+                  <button type="button" class="icon-btn" id="agent-health-refresh" aria-label="重新检查服务" title="重新检查服务">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>
+                  </button>
+                </header>
+                <div class="agent-model-body" id="agent-model-info"></div>
+              </section>
+            </aside>
           </div>
         </section>
 
