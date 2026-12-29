@@ -2,6 +2,117 @@
 
 基于 Python 与 YOLOv8 的道路裂缝与坑洞检测系统。
 
-把“数据接入 → 质检 → 划分 → 训练 → 评估 → 推理”这条链路做成可复现、可追溯、可扩展的工程。
+把“数据接入 → 质检 → 划分 → 训练 → 评估 → 推理”这条链路做成可复现、可追溯、可扩展的工程。当前仓库同时包含：
 
-第一个落地的任务是目标检测，类别包括 D00、D10、D20、D40、Repair。
+- RDD2022 China_MotorBike 数据集准备与划分
+- YOLOv8n 五类模型（D00 / D10 / D20 / D40 / Repair）训练与 ONNX 导出
+- 浏览器端 ONNX 推理前端、检测历史与统计分析
+
+![前端检测页面](docs/preview-frontend.png)
+
+## 功能概览
+
+- **训练管线**：数据扫描与划分、YOLOv8n 训练、模型导出、测试与依赖锁定
+- **浏览器端推理**：前端通过 ONNX Runtime Web 加载本项目训练的 5 类模型，图片不上传服务器
+- **检测结果**：检测框、类别、置信度、框选占比与相对位置，可导出标注图与 JSON
+- **检测历史**：保存在浏览器本地，支持搜索、筛选、删除和 CSV 导出
+- **数据分析**：类别分布、最近检测趋势、各类平均置信度与养护建议
+- **响应式界面**：桌面与移动端均可使用
+
+## 检测类别
+
+| 类别 | 含义 |
+| --- | --- |
+| D00 | 纵向裂缝 |
+| D10 | 横向裂缝 |
+| D20 | 龟裂 |
+| D40 | 坑槽 |
+| Repair | 路面修补 |
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    A[道路图像] --> B[前端页面<br/>YOLOv8n · ONNX Runtime Web]
+    B --> C[检测框 / 类别 / 置信度]
+    B --> D[检测历史与统计分析]
+    E[RDD2022 数据] --> F[数据准备]
+    F --> G[YOLOv8n 训练]
+    G --> H[ONNX 导出]
+    H --> B
+```
+
+## 模型指标
+
+前端使用本项目训练的 `YOLOv8n` 权重，输入尺寸为 `512 × 512`。在 RDD2022 China_MotorBike 验证集（208 张图像）上的评估结果：
+
+| 指标 | 数值 |
+| --- | ---: |
+| Precision | 87.94% |
+| Recall | 83.10% |
+| mAP@50 | 88.07% |
+| mAP@50-95 | 58.38% |
+
+各类别表现与训练数据说明见 [前端 README](frontend/README.md)。
+
+## 快速开始
+
+### 启动前端
+
+在 Windows 上双击根目录的 [start_frontend.bat](start_frontend.bat)，或在项目根目录执行：
+
+```bash
+python frontend/serve.py
+```
+
+然后访问 <http://127.0.0.1:8000/>。前端模型已随仓库提供，首次打开需要加载约 12MB 的 ONNX 模型，等待顶部显示“模型就绪”即可。
+
+### 训练与导出
+
+项目要求 Python 3.13，依赖使用 [`pyproject.toml`](pyproject.toml) 与 [`uv.lock`](uv.lock) 管理：
+
+```bash
+uv sync
+uv run rdd prepare
+uv run python run_train.py
+uv run python export_model.py
+```
+
+数据准备脚本默认读取 `data/raw/China_MotorBike` 下的原始图片与标签，并生成 `data/processed` 中的 train / val / test 划分。`run_train.py` 使用 `data/processed/dataset.yaml` 训练 50 个 epoch；`export_model.py` 将最佳权重导出为 ONNX。
+
+> 重新训练后，请根据实际输出目录更新导出脚本中的权重路径，并把导出的 ONNX 覆盖到 `frontend/assets/model/road-damage-yolov8n.onnx`，同时同步前端的类别与指标配置。
+
+## 项目结构
+
+```text
+.
+├─ src/road_damage/        # 数据准备、CLI 与工程公共模块
+├─ tests/                  # 单元测试
+├─ docs/                   # 架构决策、任务说明与前端预览
+├─ frontend/               # 浏览器端检测前端
+├─ data/                   # 本地数据集（不入库）
+├─ runs/                   # 训练与验证输出（不入库）
+├─ run_train.py            # 训练入口
+├─ export_model.py         # ONNX 导出脚本
+├─ start_frontend.bat      # 前端启动脚本
+├─ pyproject.toml
+├─ uv.lock
+└─ README.md
+```
+
+前端内部结构、检测参数说明与页面功能见 [frontend/README.md](frontend/README.md) 和 [frontend/THIRD_PARTY_NOTICES.md](frontend/THIRD_PARTY_NOTICES.md)。
+
+## 数据与训练产物说明
+
+`.venv/`、`data/`、`runs/`、`.idea/` 与各类缓存目录已通过项目 `.gitignore` 排除：
+
+- `data/` 可通过数据准备流程从原始数据集重新生成
+- `runs/` 包含训练日志、验证指标与权重，体积较大，保留在本地
+- 前端只需要仓库内已提供的 ONNX 模型即可运行，不依赖 `runs/`
+
+## 许可与致谢
+
+- 检测框架：[Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)（AGPL-3.0）
+- 数据集：[RDD2022](https://huggingface.co/datasets/dronefreak/RDD2022)（CC BY-SA 4.0）
+- 浏览器推理运行时：[ONNX Runtime Web](https://onnxruntime.ai/)（MIT）
+- RDD2022 论文：Arya et al., *RDD2022: A multi-national image dataset for automatic Road Damage Detection*, arXiv:2209.08538

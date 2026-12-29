@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <title>路眸 RoadEye · 道路病害智能检测系统</title>
+  <meta name="description" content="路眸 RoadEye 是一个在浏览器本地运行的道路病害智能检测前端，可识别 D00/D10/D20/D40 裂缝与坑槽以及 Repair 路面修补目标，基于 YOLOv8n 与 ONNX Runtime Web。">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">跳到主要内容</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="侧边导航">
+      <a class="brand" href="#detect" aria-label="路眸首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="presentation">
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3ee2b4"/>
+                <stop offset="1" stop-color="#46b9ff"/>
+              </linearGradient>
+            </defs>
+            <rect x="1.5" y="1.5" width="45" height="45" rx="14" fill="rgba(62,226,180,.08)" stroke="url(#brandGrad)" stroke-opacity=".55"/>
+            <path d="M15.5 38.5c.9-10.4 3-19.3 6-27h5c3 7.7 5.1 16.6 6 27" fill="none" stroke="url(#brandGrad)" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M24 15v6.5M24 25.5V31M24 35v3" stroke="#e9fff9" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 4.2"/>
+            <path d="M11.5 10.5c8 1.8 17 1.8 25 0" fill="none" stroke="#46b9ff" stroke-width="1.5" opacity=".55"/>
+            <circle cx="35" cy="11" r="5" fill="#081524" stroke="url(#brandGrad)" stroke-width="1.5"/>
+            <circle cx="35" cy="11" r="1.8" fill="#3ee2b4"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>路眸</strong>
+          <small>RoadEye · 道路病害智能检测</small>
+        </span>
+      </a>
+
+      <div class="nav-caption">工作台</div>
+      <nav class="nav-list" aria-label="主导航">
+        <a class="nav-item" href="#detect" data-route="detect">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-scan"/></svg>
+          <span>检测中心</span>
+        </a>
+        <a class="nav-item" href="#history" data-route="history">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg>
+          <span>检测历史</span>
+          <span class="nav-count" id="nav-history-count">0</span>
+        </a>
+        <a class="nav-item" href="#analytics" data-route="analytics">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg>
+          <span>数据分析</span>
+        </a>
+        <a class="nav-item" href="#model" data-route="model">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chip"/></svg>
+          <span>模型信息</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <a class="engine-card" href="#model" aria-label="查看模型信息">
+        <span class="engine-card-top">
+          <span>检测引擎</span>
+          <span class="engine-live"><i></i>LOCAL</span>
+        </span>
+        <strong>YOLOv8n <em>ONNX</em></strong>
+        <span class="engine-card-desc">浏览器本地推理<br>图片不会离开本机</span>
+        <span class="engine-card-link">查看模型信息 <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+      </a>
+
+      <div class="sidebar-foot">
+        <span>v1.0.0</span>
+        <span>数据仅保存在本机</span>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <div class="crumbs" aria-label="当前位置">
+          <span class="crumbs-root">工作台</span>
+          <span class="crumbs-sep">/</span>
+          <span class="crumbs-current" id="crumb-label">检测中心</span>
+        </div>
+        <div class="topbar-right">
+          <div class="runtime-pill is-loading" id="model-status" role="status" aria-live="polite">
+            <span class="runtime-dot"></span>
+            <span id="model-status-text">模型加载中</span>
+          </div>
+          <span class="topbar-divider" aria-hidden="true"></span>
+          <span class="topbar-date" id="today-label"></span>
+          <span class="avatar" title="本地用户" aria-label="本地用户">巡</span>
+        </div>
+      </header>
+
+      <main class="content" id="app">
+        <!-- 检测中心 -->
+        <section class="page" id="page-detect" data-page="detect" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <span class="eyebrow"><i></i>SMART PAVEMENT INSPECTION</span>
+              <h1>路面病害智能检测</h1>
+              <p>上传道路图像，在浏览器本地识别纵向裂缝、横向裂缝、龟裂、坑槽与路面修补目标，并自动生成检测明细与养护建议。</p>
+            </div>
+            <div class="page-head-side">
+              <span class="head-chip"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>本地推理 · 图片不上传</span>
+            </div>
+          </div>
+
+          <div class="alert alert-error" id="model-error-banner" role="alert" hidden></div>
+
+          <div class="stats-row" id="overview-stats"></div>
+
+          <div class="workspace-grid">
+            <section class="panel upload-panel" aria-labelledby="upload-title">
+              <header class="panel-head">
+                <div class="panel-title" id="upload-title"><span class="step-index">01</span>图像输入</div>
+                <span class="mini-badge">JPG / PNG / WEBP</span>
+              </header>
+              <div class="upload-body">
+                <div class="input-stack">
+                  <button type="button" class="dropzone" id="dropzone">
+                    <span class="dropzone-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg></span>
+                    <span class="dropzone-title">拖拽图像到此处</span>
+                    <span class="dropzone-text">或点击选择本地文件，最大 20 MB</span>
+                    <span class="dropzone-action"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-image"/></svg>选择图片</span>
+                  </button>
+                  <input type="file" class="visually-hidden" id="file-input" accept="image/jpeg,image/png,image/webp">
+                  <div class="selected-file" id="selected-file" hidden>
+                    <div class="selected-thumb"><img id="selected-thumb-img" alt="已选择的道路图像"></div>
+                    <div class="selected-info">
+                      <strong id="selected-file-name"></strong>
+                      <span id="selected-file-meta"></span>
+                    </div>
+                    <div class="selected-actions">
+                      <button type="button" class="icon-btn" id="change-image-btn" aria-label="更换图像" title="更换图像"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+                      <button type="button" class="icon-btn" id="remove-image-btn" aria-label="移除图像" title="移除图像"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-block">
+                  <div class="field-head">
+                    <span>示例图像</span>
+                    <span class="field-hint">点击即可载入并检测</span>
+                  </div>
+                  <div class="sample-grid" id="sample-list"></div>
+                  <p class="field-note">示例来自 RDD2022 测试集，仅用于功能演示。</p>
+                </div>
+
+                <div class="field-block">
+                  <div class="field-head">
+                    <span>检测参数</span>
+                    <button type="button" class="link-btn" id="reset-params">恢复默认</button>
+                  </div>
+                  <label class="range-field" for="conf-range">
+                    <span class="range-label"><span>置信度阈值</span><output id="conf-value" for="conf-range">0.25</output></span>
+                    <input type="range" id="conf-range" min="0.05" max="0.95" step="0.05" value="0.25">
+                    <span class="range-sub">阈值越高，检出越严格</span>
+                  </label>
+                  <label class="range-field" for="iou-range">
+                    <span class="range-label"><span>NMS IoU 阈值</span><output id="iou-value" for="iou-range">0.45</output></span>
+                    <input type="range" id="iou-range" min="0.05" max="0.95" step="0.05" value="0.45">
+                    <span class="range-sub">控制重叠检测框的合并程度</span>
+                  </label>
+                </div>
+
+                <div class="detect-action">
+                  <button type="button" class="btn btn-primary btn-block btn-lg" id="detect-btn" disabled>
+                    <span class="btn-spinner" id="detect-spinner" hidden aria-hidden="true"></span>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-scan"/></svg>
+                    <span id="detect-btn-label">模型加载中…</span>
+                  </button>
+                  <p class="action-note"><svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>推理在本机浏览器完成，无需连接服务器</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel result-panel" aria-labelledby="result-title">
+              <header class="panel-head">
+                <div class="panel-title" id="result-title"><span class="step-index">02</span>检测结果</div>
+                <div class="result-actions" id="result-actions" hidden>
+                  <button type="button" class="btn btn-ghost btn-sm" id="toggle-boxes-btn" title="显示或隐藏检测框">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg><span id="toggle-boxes-label">隐藏标注</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="download-result-btn" title="下载带检测框的图像">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span>下载结果</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="export-json-btn" title="导出检测结果 JSON">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-code"/></svg><span>JSON</span>
+                  </button>
+                </div>
+              </header>
+              <div class="result-body">
+                <div class="result-meta" id="result-meta" hidden></div>
+                <div class="result-stage-wrap" id="result-stage-wrap"></div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel detail-panel" id="detail-panel" hidden>
+            <header class="panel-head">
+              <div class="panel-title">
+                <span class="step-index">03</span>检测明细
+                <span class="count-pill" id="detail-count">0</span>
+              </div>
+              <div class="detail-summary" id="detail-summary"></div>
+            </header>
+            <div class="detail-table-wrap">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">病害类型</th>
+                    <th scope="col">置信度</th>
+                    <th scope="col">框选占比</th>
+                    <th scope="col">相对位置</th>
+                  </tr>
+                </thead>
+                <tbody id="detail-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- 检测历史 -->
+        <section class="page" id="page-history" data-page="history" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <span class="eyebrow"><i></i>INSPECTION ARCHIVE</span>
+              <h1>检测历史</h1>
+              <p>所有检测记录保存在本机浏览器中，可随时回看结果并导出用于汇报的材料。</p>
+            </div>
+            <div class="page-head-side head-actions">
+              <button type="button" class="btn btn-ghost" id="export-history-btn">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>导出 CSV
+              </button>
+              <button type="button" class="btn btn-ghost btn-danger-ghost" id="clear-history-btn">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg>清空记录
+              </button>
+            </div>
+          </div>
+
+          <div class="panel toolbar-panel">
+            <label class="search-field" for="history-search">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" id="history-search" placeholder="搜索文件名或病害类型…" autocomplete="off">
+            </label>
+            <div class="filter-group">
+              <span class="filter-label">类型</span>
+              <div class="filter-chips" id="history-filters"></div>
+            </div>
+            <label class="risk-filter" for="history-risk">
+              <span>风险</span>
+              <select id="history-risk">
+                <option value="all">全部</option>
+                <option value="high">高风险</option>
+                <option value="medium">中风险</option>
+                <option value="low">低风险</option>
+              </select>
+            </label>
+            <span class="toolbar-count" id="history-count"></span>
+          </div>
+
+          <div class="history-grid" id="history-grid"></div>
+
+          <div class="panel empty-panel" id="history-empty" hidden></div>
+        </section>
+
+        <!-- 数据分析 -->
+        <section class="page" id="page-analytics" data-page="analytics" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <span class="eyebrow"><i></i>INSIGHT &amp; ANALYTICS</span>
+              <h1>数据分析</h1>
+              <p>基于本机检测记录统计病害类型分布、检出趋势与养护优先级，为巡检决策提供参考。</p>
+            </div>
+            <div class="page-head-side">
+              <span class="head-chip"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>统计范围：本机全部记录</span>
+            </div>
+          </div>
+
+          <div class="stats-row" id="analytics-stats"></div>
+          <div class="panel empty-panel" id="analytics-empty" hidden></div>
+
+          <div class="analytics-grid" id="analytics-content">
+            <section class="panel chart-panel donut-panel">
+              <header class="panel-head">
+                <div class="panel-title">病害类型分布</div>
+                <span class="mini-badge">按检出数量</span>
+              </header>
+              <div class="chart-body donut-body">
+                <div class="donut-wrap">
+                  <div class="donut" id="class-donut">
+                    <div class="donut-hole"><strong id="donut-total">0</strong><span>检出总数</span></div>
+                  </div>
+                </div>
+                <div class="legend-list" id="class-legend"></div>
+              </div>
+            </section>
+
+            <section class="panel chart-panel trend-panel">
+              <header class="panel-head">
+                <div class="panel-title">最近检测趋势</div>
+                <span class="mini-badge">每张图像检出数量</span>
+              </header>
+              <div class="chart-body" id="trend-chart"></div>
+            </section>
+
+            <section class="panel chart-panel confidence-panel">
+              <header class="panel-head">
+                <div class="panel-title">类别平均置信度</div>
+                <span class="mini-badge">0 – 100%</span>
+              </header>
+              <div class="chart-body" id="confidence-bars"></div>
+            </section>
+
+            <section class="panel chart-panel advice-panel">
+              <header class="panel-head">
+                <div class="panel-title">养护建议</div>
+                <span class="mini-badge">基于检出类型</span>
+              </header>
+              <div class="chart-body" id="advice-content"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 模型信息 -->
+        <section class="page" id="page-model" data-page="model" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <span class="eyebrow"><i></i>MODEL CARD</span>
+              <h1>模型信息</h1>
+              <p>了解当前检测模型的输入输出、性能指标、推理流程与来源说明。</p>
+            </div>
+            <div class="page-head-side">
+              <span class="head-chip"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chip"/></svg>ONNX Runtime Web</span>
+            </div>
+          </div>
+
+          <section class="panel model-hero">
+            <div class="model-hero-copy">
+              <div class="hero-kicker"><span class="demo-chip">项目训练权重</span><span class="hero-kicker-text">RDD2022 China_MotorBike · 5 类</span></div>
+              <h2><span data-model="name">YOLOv8n</span> 路面病害检测模型</h2>
+              <p>本项目基于 YOLOv8n 在 RDD2022 China_MotorBike 数据集上训练的 5 类目标检测模型，已转换为 ONNX 格式，通过 ONNX Runtime Web 在浏览器内完成推理。</p>
+              <div class="chip-row">
+                <span class="chip"><b>5</b> 类目标</span>
+                <span class="chip"><b>512 × 512</b> 输入</span>
+                <span class="chip"><b>ONNX</b> 本地运行</span>
+              </div>
+              <div class="model-meta-grid">
+                <div><span>模型格式</span><strong data-model="format">ONNX (opset 12)</strong></div>
+                <div><span>运行后端</span><strong data-model="provider">ONNX Runtime Web 1.19 · WASM</strong></div>
+                <div><span>参数量</span><strong data-model="params">3.1 M</strong></div>
+                <div><span>计算量</span><strong data-model="flops">8.6 GFLOPs</strong></div>
+                <div><span>模型大小</span><strong data-model="fileSize">12.1 MB</strong></div>
+                <div><span>训练数据集</span><strong data-model="dataset">RDD2022 China_MotorBike</strong></div>
+              </div>
+            </div>
+            <div class="model-hero-visual">
+              <div class="model-preview-frame">
+                <div class="model-preview" id="model-preview"></div>
+              </div>
+              <p class="model-preview-caption">示例图像上的推理结果 · 置信度阈值 0.25</p>
+            </div>
+          </section>
+
+          <div class="metric-grid" id="model-metrics"></div>
+          <div class="inline-note model-metric-note">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+            <span>以上指标来自本项目 5 类模型在 RDD2022 China_MotorBike 验证集（208 张图像，512×512 输入）上的评估。</span>
+          </div>
+
+          <div class="model-grid">
+            <section class="panel pipeline-panel">
+              <header class="panel-head">
+                <div class="panel-title">检测流程</div>
+                <span class="mini-badge">浏览器端 · 单线程 WASM</span>
+              </header>
+              <div class="chart-body">
+                <ol class="pipeline-steps">
+                  <li><span class="pipeline-index">01</span><strong>图像输入</strong><p>JPG / PNG / WEBP<br>最大 20 MB</p></li>
+                  <li><span class="pipeline-index">02</span><strong>Letterbox</strong><p>保持比例缩放<br>填充至 512 × 512</p></li>
+                  <li><span class="pipeline-index">03</span><strong>YOLOv8n</strong><p>Backbone · PAN-FPN<br>Detect Head</p></li>
+                  <li><span class="pipeline-index">04</span><strong>阈值过滤</strong><p>按置信度阈值<br>筛选候选目标</p></li>
+                  <li><span class="pipeline-index">05</span><strong>NMS 后处理</strong><p>类别感知 NMS<br>坐标映射回原图</p></li>
+                </ol>
+                <div class="inline-note">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+                  <span>推理全程在本机浏览器执行，图像不会上传到任何服务器。</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel class-panel">
+              <header class="panel-head">
+                <div class="panel-title">类别与性能</div>
+                <span class="mini-badge">验证集 · 5 类</span>
+              </header>
+              <div class="chart-body class-body">
+                <div class="class-legend" id="model-class-legend"></div>
+                <div class="class-table-wrap">
+                  <table class="class-table">
+                    <thead>
+                      <tr><th scope="col">类别</th><th scope="col">mAP@50</th><th scope="col">mAP@50-95</th></tr>
+                    </thead>
+                    <tbody id="model-class-table"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="model-grid">
+            <section class="panel notes-panel">
+              <header class="panel-head">
+                <div class="panel-title">重新训练 / 替换模型</div>
+                <span class="mini-badge">模型更新</span>
+              </header>
+              <div class="chart-body prose">
+                <p>当前页面使用的是本项目训练的 5 类 YOLOv8n 权重。重新训练后，可按以下步骤重新导出并替换：</p>
+                <pre class="code-block"><code>yolo export model=best.pt format=onnx imgsz=512 opset=12</code></pre>
+                <p>将导出的文件覆盖 <code>assets/model/road-damage-yolov8n.onnx</code>，并在 <code>js/data.js</code> 中同步类别名称、颜色与模型指标；如果输入尺寸或类别数量发生变化，还需要同步修改 <code>js/detector.js</code>。</p>
+                <details class="more-note">
+                  <summary>关于风险等级与养护建议</summary>
+                  <p>页面中的“风险等级”和“养护建议”是基于病害类型与检出数量的启发式参考，并非道路养护规范中的正式评定结论。坑槽、龟裂等类型会被优先提示，最终结论应结合现场复核与养护标准综合判断。</p>
+                </details>
+              </div>
+            </section>
+
+            <section class="panel credits-panel">
+              <header class="panel-head">
+                <div class="panel-title">来源与许可</div>
+                <span class="mini-badge">ATTRIBUTION</span>
+              </header>
+              <div class="chart-body prose credit-list">
+                <p><strong>模型：</strong>本项目在 RDD2022 China_MotorBike 数据集上训练的 YOLOv8n 五类权重（D00、D10、D20、D40、Repair），通过 Ultralytics 训练与导出；Ultralytics YOLOv8 采用 AGPL-3.0 许可。</p>
+                <p><strong>数据集：</strong>RDD2022（Road Damage Dataset），图片许可为 CC BY-SA 4.0；本站示例图像来自该数据集。</p>
+                <div class="credit-links">
+                  <a class="link-arrow" href="https://github.com/ultralytics/ultralytics" target="_blank" rel="noopener">Ultralytics YOLOv8 <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></a>
+                  <a class="link-arrow" href="https://huggingface.co/datasets/dronefreak/RDD2022" target="_blank" rel="noopener">RDD2022 数据集 <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></a>
+                  <a class="link-arrow" href="https://arxiv.org/abs/2209.08538" target="_blank" rel="noopener">RDD2022 论文 <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></a>
+                </div>
+                <div class="inline-note warn">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg>
+                  <span>若用于公开发布或商业场景，请遵循 AGPL-3.0 与 CC BY-SA 4.0 的共享相同方式要求；毕业论文中引用时请注明来源。</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>路眸 RoadEye · 基于 YOLOv8n 与 ONNX Runtime Web 构建</span>
+        <span class="footer-dot"></span>
+        <span>本地推理 · 数据不出本机</span>
+      </footer>
+    </div>
+  </div>
+
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog" class="confirm-box">
+      <div class="confirm-icon" id="confirm-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg></div>
+      <h2 id="confirm-title">确认操作</h2>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">确认</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- SVG icon sprite -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8M12 8v8"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V7M18 17v-7"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.5L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.5L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 11 7 11 7a21.4 21.4 0 0 1-3.21 3.94"/><path d="M6.61 6.61A21.4 21.4 0 0 0 1 12s4 7 11 7a10.43 10.43 0 0 0 5.39-1.47"/><path d="M2 2l20 20"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  </svg>
+
+  <script src="assets/ort/ort.wasm.min.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/detector.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
