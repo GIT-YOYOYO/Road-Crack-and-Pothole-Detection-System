@@ -653,7 +653,7 @@ def generate_pdf(report: dict[str, Any], path: Path) -> None:
         (
             "验证集指标",
             f"mAP@50 {model.get('mAP50', 88.07)}% · mAP@50-95 {model.get('mAP50_95', 58.38)}% · "
-            f"Precision {model.get('precision', 87.94)}% · Recall {model.get('recall', 83.1)}%",
+            f"Precision {model.get('precision', 88.0)}% · Recall {model.get('recall', 83.09)}%",
         ),
         ("应用版本", str(model.get("appVersion", "RoadEye v2.0"))),
     ]
@@ -934,7 +934,7 @@ def generate_docx(report: dict[str, Any], path: Path) -> None:
         [
             "验证集指标",
             f"mAP@50 {model.get('mAP50', 88.07)}% · mAP@50-95 {model.get('mAP50_95', 58.38)}% · "
-            f"Precision {model.get('precision', 87.94)}% · Recall {model.get('recall', 83.1)}%",
+            f"Precision {model.get('precision', 88.0)}% · Recall {model.get('recall', 83.09)}%",
         ],
     ]
     _docx_table(doc, rows, widths=[3.6, 13.0], header=False)
@@ -1179,8 +1179,8 @@ def generate_xlsx(report: dict[str, Any], path: Path) -> None:
         ("训练数据", str(model.get("dataset", "RDD2022 China_MotorBike"))),
         ("mAP@50", f"{model.get('mAP50', 88.07)}%"),
         ("mAP@50-95", f"{model.get('mAP50_95', 58.38)}%"),
-        ("Precision", f"{model.get('precision', 87.94)}%"),
-        ("Recall", f"{model.get('recall', 83.1)}%"),
+        ("Precision", f"{model.get('precision', 88.0)}%"),
+        ("Recall", f"{model.get('recall', 83.09)}%"),
         ("应用版本", str(model.get("appVersion", "RoadEye v2.0"))),
     ]
     _xlsx_header(ws_model, row, ["项目", "内容"])
@@ -1354,7 +1354,7 @@ def generate_markdown(report: dict[str, Any], path: Path) -> None:
                 [
                     "验证集指标",
                     f"mAP@50 {model.get('mAP50', 88.07)}% · mAP@50-95 {model.get('mAP50_95', 58.38)}% · "
-                    f"Precision {model.get('precision', 87.94)}% · Recall {model.get('recall', 83.1)}%",
+                    f"Precision {model.get('precision', 88.0)}% · Recall {model.get('recall', 83.09)}%",
                 ],
                 ["应用版本", model.get("appVersion", "RoadEye v2.0")],
             ],

@@ -92,8 +92,8 @@ MODEL_INFO = {
     "dataset": "RDD2022 China_MotorBike",
     "mAP50": 88.07,
     "mAP50_95": 58.38,
-    "precision": 87.94,
-    "recall": 83.1,
+    "precision": 88.0,
+    "recall": 83.09,
     "appVersion": "RoadEye v2.0",
 }
 
