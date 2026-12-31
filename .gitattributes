@@ -12,3 +12,4 @@
 *.jpeg binary
 *.pt binary
 *.onnx binary
+*.webm binary

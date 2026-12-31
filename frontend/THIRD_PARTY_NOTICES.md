@@ -1,6 +1,6 @@
 # 第三方组件与素材说明
 
-本前端与 AI 助手包含以下第三方组件与素材，提交或发布时请保留相应署名与许可声明。
+本前端、视频追踪、报告导出与 AI 助手包含以下第三方组件与素材，提交或发布时请保留相应署名与许可声明。
 
 | 组件 / 素材 | 用途 | 许可 | 来源 |
 | --- | --- | --- | --- |
@@ -10,8 +10,15 @@
 | Ollama | 本机大模型服务 | MIT License | <https://ollama.com/> |
 | Qwen2.5-7B-Instruct | AI 助手默认本地对话模型 | 以模型卡许可为准 | <https://github.com/QwenLM/Qwen2.5> |
 | Ultralytics YOLOv8 | 检测模型架构、训练与导出工具 | AGPL-3.0 | <https://github.com/ultralytics/ultralytics> |
+| ByteTrack / BoT-SORT（Ultralytics 实现） | 视频多目标追踪 | AGPL-3.0 | <https://github.com/ultralytics/ultralytics> |
+| lap | ByteTrack / BoT-SORT 的线性分配关联 | BSD-2-Clause | <https://github.com/gatagat/lap> |
+| OpenCV | 服务端视频解码、逐帧绘制与标注视频编码 | Apache-2.0 | <https://opencv.org/> |
+| ReportLab | PDF 检测报告生成 | BSD License | <https://www.reportlab.com/> |
+| python-docx | Word 检测报告生成 | MIT License | <https://python-docx.readthedocs.io/> |
+| openpyxl | Excel 检测报告生成 | MIT License | <https://openpyxl.readthedocs.io/> |
 | 本项目训练的 YOLOv8n 权重 | 当前附带的路面病害检测模型（`assets/model/road-damage-yolov8n.onnx`） | AGPL-3.0（作为 Ultralytics 衍生权重） | 本项目 `RDD2022 China_MotorBike` 训练结果 |
 | RDD2022（Road Damage Dataset） | `assets/samples/` 中的示例道路图像 | CC BY-SA 4.0 | <https://huggingface.co/datasets/dronefreak/RDD2022> |
+| 示例巡检视频 `assets/samples/sample-video.webm` | 由本项目示例道路图像制作的 8 秒演示视频 | 图像素材 CC BY-SA 4.0 | 本项目由 RDD2022 示例图像生成 |
 | RDD2022 论文 | 数据集引用 | 论文引用 | Arya et al., arXiv:2209.08538 |
 
 ## AI 模型许可提示

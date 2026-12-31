@@ -163,6 +163,15 @@ nvtx = [
 ]
 
 [[package]]
+name = "et-xmlfile"
+version = "2.0.0"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/d3/38/af70d7ab1ae9d4da450eeec1fa3918940a5fafb9055e934af8d6eb0c2313/et_xmlfile-2.0.0.tar.gz", hash = "sha256:dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", hash = "sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa" },
+]
+
+[[package]]
 name = "filelock"
 version = "4.7.0"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
@@ -289,6 +298,51 @@ wheels = [
     { url = "https://mirrors.aliyun.com/pypi/packages/56/ed/e164e5e5c26df038056d61f91141e47a7adb0d4028a866f6a60593aeaf04/jiter-0.21.0-graalpy313-graalpy253_313_native-macosx_11_0_arm64.whl", hash = "sha256:7ed5bd7c253321033994474c9231bc51b3e7412e7510199fd75fd2ec323d2357" },
     { url = "https://mirrors.aliyun.com/pypi/packages/8d/63/a1c926c0872bbc58d9b1104bef4e18f6e0ac50ab929f11bc875f0d9e7ae2/jiter-0.21.0-graalpy313-graalpy253_313_native-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:bb98cc3599b2053f8a976df20ec259868901127fb77f2c180c49184a53b4a2f9" },
     { url = "https://mirrors.aliyun.com/pypi/packages/e3/fb/f966900b64ee329584618a4fdc129df001ab0b727f1580596a7e333b41a1/jiter-0.21.0-graalpy313-graalpy253_313_native-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:4c50223a24a557f7bdda8c83f6b0c9493964917f8d24218dc99fb0e10f173f46" },
+]
+
+[[package]]
+name = "lap"
+version = "0.5.14"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/e7/57/acf44b2f4be1f25eb1c8d07586ea07cfd27f5a6bc95daa7a59f9784bba32/lap-0.5.14.tar.gz", hash = "sha256:06488beb256649a291dc1d8bbd11920c8dc70c3e61057645f68131c479a2a549" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/e6/de/3fddd9b1b7b547cf21b6951ad5fbc5838be53c1a035a2adb7c45b6ad8373/lap-0.5.14-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:b99946c1e14769139d1c61665ac93b0933c8875d118622415b153408427b985c" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/b5/16/606c0047d546cca15c9ea1b6720bd086d738cec5d543ffefe74dd98c621d/lap-0.5.14-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:21816d56c476c02c8ff91677d86a6912f81574e338cd78a210f875a19da9f2c7" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/f9/9d/9117132de2bfe5d258162f3f2c83b9bcf9071b87d5c92b3e4456650e7de3/lap-0.5.14-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:9c606e9d4f25bb5f7523a039b737ed72b465aa2203ed83ac4a4ce9658ac7bf16" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/50/ff/7cd5d81f7ded83257537d8e7d60272d5fa2532992712ca27e9601ac6f628/lap-0.5.14-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:0eea9bfe74bdb7110a75e70f2a32bf65896b83f0db04504c8b94b96cad334054" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/d2/54/71ade51d5eeec4dd390ceb44b129d34616ddcf0005e214173000eac655fe/lap-0.5.14-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:92f7e45affe977c97d555f04ba30bde27d9a41534b9c952ecf906c3de9640be4" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/ba/24/2581255e2bf24e251ccef86d21d4fc04b33430217c5a8151b5626bfec5fa/lap-0.5.14-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:d79961522f0b1d6ee3f07cf8f8f9a264875e67e007fd34845bd4a644da62eac5" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/e4/7e/9fae7943cfc6c3e1f6dc95bf269590e475e5050645d51f40b82c7604e067/lap-0.5.14-cp313-cp313-win_amd64.whl", hash = "sha256:828518620dcba4a3427bd2262d9acdb0d9e54b44d11b21106c062bf617dc3946" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/d5/11/50df38784d72e977495cca97f2693756024514856082f08bad7ea1cd2337/lap-0.5.14-cp313-cp313-win_arm64.whl", hash = "sha256:8a7035b31275fc73621cb3400a8cbad06baba01ff6c878f2feca5660949d35eb" },
+]
+
+[[package]]
+name = "lxml"
+version = "6.2.1"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/7c/b6/bf9f4746ced527642368ca56a9afe7f8c640fbf672c0f3d64d90f3d4a11f/lxml-6.2.1.tar.gz", hash = "sha256:6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/f0/33/04f722cbf7151ed8867ac11617b3b88b2cd29d47dc1951c0b87f64233fde/lxml-6.2.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:759d057e3e59f5aace82069c7855016f5a0cb86e2fef517db1e64492efcd4bed" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/55/a7/03a5af5e694676c1ed131a73bcd2bc5bdf3fc090f2b539b4e9889b5e1f86/lxml-6.2.1-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:037c8cf26067d6be2cd4c43eed07b32fe8e3dc3b110ecc94500671f1b290750e" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/64/c9/5f7561281060741baa188bbf1d8fae1be54a7e23e3d3a00c5f4177c240ea/lxml-6.2.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:733a303e951317f7219a790ee840b5dc944113ebc099712fb4ca8a1205c66c08" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/58/60/6379b410d1788c44765e32364fd9ffb3374b07df1331fad214b01fec48d5/lxml-6.2.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e4f933b8cd9364790f72a2492e67d3b72eb41ec551d2833ba08b3d6473b28f71" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/c1/4a/203ca648c3436e90b82751f1d7a5d3563d5eb28388843329d99710b928ac/lxml-6.2.1-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:de96dab65e791fbd271c937ef5d007dc8993e9c777d693a23bbefc803514ca84" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/f1/1b/541a1dda1f0d884c00f34cd926f75dd6917363476a693703bcdb459780ea/lxml-6.2.1-cp313-cp313-manylinux_2_26_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:20ca486ee432d7c9a76a0d47a3057897ec90d745b7c2ee17df303aeb99e49f48" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/88/41/0d91bfe45f8a2c6895a2e9e62d9f90b33191d43d1a68b2bdae310e662d58/lxml-6.2.1-cp313-cp313-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:81307344fdc473cb0755f9162dde016dee27eb33de29066b87c35a2c4b6cc169" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/44/de/4c6ba9aa71a54390fe4abd6f8470605283c8d9451f8a2ed8244a86a3c7b2/lxml-6.2.1-cp313-cp313-manylinux_2_28_i686.whl", hash = "sha256:87eb49b6b621fece40f1a91ae2538c8098f822976963755c032ac4f7e0cc72aa" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/d0/41/dd6c502851096c47bba8a5c19b13c14462b1a0aac60b11be8175a4f5a9b6/lxml-6.2.1-cp313-cp313-manylinux_2_31_armv7l.whl", hash = "sha256:71243e493659f7cda05383d06503db40c9318d382450b3bd99b61f0b9043441d" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/47/32/cabbdb3c21163d15b986068c49613eb65b3008bcb40789eda0f9d3fb1787/lxml-6.2.1-cp313-cp313-manylinux_2_38_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:7332aa26ba021e9278466bd61b2d543efed7baf199e74ffba96d37e76f29b422" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/70/07/936fcbbfeb069fae75ef34936de4a4337ee0f8468d9295749f8ab2fc7073/lxml-6.2.1-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:cd9523246b15ecc0319a0ee469d23ead2d399117532701e266fb1c9ae9badad8" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/a3/35/3947548588187a63cebb76fe423ad33d64488d8c4e3ed640ac31b6ceb93e/lxml-6.2.1-cp313-cp313-musllinux_1_2_armv7l.whl", hash = "sha256:fb976a198b1dafead96d48569c85f70be86d15cbb9ae7db086b6ce3c10a99e4c" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/f0/38/40b32fc6bdd70a56518d9f0b5feef6950500baa55923bb55bf87913faf54/lxml-6.2.1-cp313-cp313-musllinux_1_2_ppc64le.whl", hash = "sha256:3bff990b83c45dd1f81d2d2fdffc5a6dad67aea388453cba472290c6ca283756" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/0d/58/ee8d003e242d5021def002637a84b6bd244f4b5ea1fee762b006d261666d/lxml-6.2.1-cp313-cp313-musllinux_1_2_riscv64.whl", hash = "sha256:c19a36b57de2c9708fd9da1f9365b1956d8bdb3520aa2c1040c375894169b053" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/35/c9/013115917e4db72518cbae18135fd392ffeba3ef10f7481147cc4cf474a4/lxml-6.2.1-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:2a111450235b6519cb0e27c1d2507f048b607a32c4eb5fd2861094c63e9c21d4" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/22/72/8c25e5ce74dd23ef78950fd9c05a85ce8cc3b953170e38497a7b5fd6ade0/lxml-6.2.1-cp313-cp313-win32.whl", hash = "sha256:d54ba3ba23f35f71d555214dcd1e41efce9ce213dba01140d5b47f76739c0b5e" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/44/6b/c168017b37756c556810023f65fb3cb19ee7ec2fdf06dd40801d1e7c899a/lxml-6.2.1-cp313-cp313-win_amd64.whl", hash = "sha256:312dcab1b25318de631490c7ba849bf4fcaa93715a3f79ac1ef05c4f2835a368" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/6c/bd/8a5f8e01cebcf48c35ffb27149759eb1e5b10b21fdbeca43c9f8dd660d87/lxml-6.2.1-cp313-cp313-win_arm64.whl", hash = "sha256:5b432241fc61f00e72593a8c7395d571d43c5bf10057875925e53086f6e6df14" },
 ]
 
 [[package]]
@@ -651,6 +705,18 @@ wheels = [
 ]
 
 [[package]]
+name = "openpyxl"
+version = "3.1.5"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+dependencies = [
+    { name = "et-xmlfile" },
+]
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/3d/f9/88d94a75de065ea32619465d2f77b29a0469500e99012523b91cc4141cd1/openpyxl-3.1.5.tar.gz", hash = "sha256:cf0e3cf56142039133628b5acffe8ef0c12bc902d2aadd3e0fe5878dc08d1050" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl", hash = "sha256:5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.4"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
@@ -795,6 +861,32 @@ wheels = [
 ]
 
 [[package]]
+name = "python-docx"
+version = "1.2.0"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+dependencies = [
+    { name = "lxml" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/a9/f7/eddfe33871520adab45aaa1a71f0402a2252050c14c7e3009446c8f4701c/python_docx-1.2.0.tar.gz", hash = "sha256:7bc9d7b7d8a69c9c02ca09216118c86552704edc23bac179283f2e38f86220ce" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl", hash = "sha256:3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7" },
+]
+
+[[package]]
+name = "reportlab"
+version = "5.2.0"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+dependencies = [
+    { name = "charset-normalizer" },
+    { name = "pillow" },
+]
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/9c/61/0144d3b836aeb225809b3ba98197f5f6c5e8a0241ea31fd8fc5c593ff0a3/reportlab-5.2.0.tar.gz", hash = "sha256:4bb927fdabbff6ec52d4cdf53a2668388c5a9261e509797782772c9cd25a1da2" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/41/aa/4816e6962bf88ec5c73185a5bd2b5185cfe76c1768c26ab2977e46950064/reportlab-5.2.0-py3-none-any.whl", hash = "sha256:f4a845887546f3df3fe67b5efc48742daa3bf5540a756921e1e3253f0cd70629" },
+]
+
+[[package]]
 name = "requests"
 version = "2.34.2"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
@@ -814,9 +906,13 @@ name = "road-damage"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "lap" },
     { name = "onnx" },
     { name = "onnxruntime" },
     { name = "openai" },
+    { name = "openpyxl" },
+    { name = "python-docx" },
+    { name = "reportlab" },
     { name = "torch", version = "2.16.0", source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }, marker = "sys_platform != 'win32'" },
     { name = "torch", version = "2.16.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "sys_platform == 'win32'" },
     { name = "torchvision", version = "0.29.2", source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }, marker = "sys_platform != 'win32'" },
@@ -832,9 +928,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "lap", specifier = ">=0.5.14" },
     { name = "onnx", specifier = ">=1.24.0" },
     { name = "onnxruntime", specifier = ">=1.32.0" },
     { name = "openai", specifier = ">=3.76.1" },
+    { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "python-docx", specifier = ">=1.2.0" },
+    { name = "reportlab", specifier = ">=5.2.0" },
     { name = "torch", marker = "sys_platform != 'win32'", specifier = ">=2.16.0" },
     { name = "torch", marker = "sys_platform == 'win32'", specifier = ">=2.16.0", index = "https://download.pytorch.org/whl/cu132" },
     { name = "torchvision", marker = "sys_platform != 'win32'", specifier = ">=0.29.2" },

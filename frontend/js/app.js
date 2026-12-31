@@ -23,14 +23,15 @@
     history: { crumb: "检测历史", title: "检测历史 · 路眸 RoadEye" },
     analytics: { crumb: "数据分析", title: "数据分析 · 路眸 RoadEye" },
     agent: { crumb: "AI 助手", title: "AI 助手 · 路眸 RoadEye" },
+    reports: { crumb: "报告中心", title: "报告中心 · 路眸 RoadEye" },
     model: { crumb: "模型信息", title: "模型信息 · 路眸 RoadEye" },
   };
   const TONES = {
-    teal: { color: "#3ee2b4", bg: "rgba(62, 226, 180, 0.08)", border: "rgba(62, 226, 180, 0.18)" },
-    blue: { color: "#47b8ff", bg: "rgba(71, 184, 255, 0.08)", border: "rgba(71, 184, 255, 0.18)" },
-    amber: { color: "#f5c451", bg: "rgba(245, 196, 81, 0.075)", border: "rgba(245, 196, 81, 0.18)" },
-    violet: { color: "#b58cff", bg: "rgba(181, 140, 255, 0.075)", border: "rgba(181, 140, 255, 0.18)" },
-    red: { color: "#ff6b81", bg: "rgba(255, 107, 129, 0.075)", border: "rgba(255, 107, 129, 0.2)" },
+    teal: { color: "#0f766e", bg: "rgba(15, 118, 110, 0.08)", border: "rgba(15, 118, 110, 0.18)" },
+    blue: { color: "#0369a1", bg: "rgba(3, 105, 161, 0.08)", border: "rgba(3, 105, 161, 0.18)" },
+    amber: { color: "#b45309", bg: "rgba(180, 83, 9, 0.075)", border: "rgba(180, 83, 9, 0.18)" },
+    violet: { color: "#6d28d9", bg: "rgba(109, 40, 217, 0.075)", border: "rgba(109, 40, 217, 0.18)" },
+    red: { color: "#b91c1c", bg: "rgba(185, 28, 28, 0.075)", border: "rgba(185, 28, 28, 0.2)" },
   };
 
   const state = {
@@ -481,7 +482,7 @@
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext("2d");
-      context.fillStyle = "#0a1524";
+      context.fillStyle = "#f4f0e7";
       context.fillRect(0, 0, width, height);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
@@ -1567,7 +1568,11 @@
       parts.push("暂无历史检测记录。");
     }
 
-    if (!state.currentImage && !state.history.length) return "";
+    const featureContext = window.RoadFeatures && typeof window.RoadFeatures.getAgentContext === "function"
+      ? window.RoadFeatures.getAgentContext()
+      : "";
+    if (featureContext) parts.push(featureContext);
+    if (!state.currentImage && !state.history.length && !featureContext) return "";
     return parts.join("\n");
   }
 
@@ -1945,6 +1950,11 @@
     else if (page === "history") renderHistory();
     else if (page === "analytics") renderAnalytics();
     else if (page === "agent") renderAgentPage();
+    else if (page === "reports") {
+      if (window.RoadFeatures && typeof window.RoadFeatures.renderReportsPage === "function") {
+        window.RoadFeatures.renderReportsPage();
+      }
+    }
     else if (page === "model") updateModelFields();
 
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -2126,7 +2136,7 @@
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext("2d");
-      context.fillStyle = "#0a1524";
+      context.fillStyle = "#f4f0e7";
       context.fillRect(0, 0, width, height);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
@@ -2158,10 +2168,14 @@
         if (labelY < 0) labelY = y + lineWidth;
         if (labelX + labelWidth > width) labelX = Math.max(0, width - labelWidth);
         if (labelX < 0) labelX = 0;
-        context.fillStyle = meta.color;
+        context.fillStyle = "rgba(255, 255, 255, 0.94)";
         roundRectPath(context, labelX, labelY, labelWidth, labelHeight, fontSize * 0.25);
         context.fill();
-        context.fillStyle = "#04131c";
+        context.strokeStyle = meta.color;
+        context.lineWidth = Math.max(1, lineWidth * 0.6);
+        roundRectPath(context, labelX, labelY, labelWidth, labelHeight, fontSize * 0.25);
+        context.stroke();
+        context.fillStyle = "#14262b";
         context.fillText(label, labelX + padX, labelY + labelHeight / 2);
       });
 
@@ -2725,6 +2739,65 @@
       updateDetectButton();
     }
   }
+
+  function waitForDetector(timeoutMs) {
+    return new Promise((resolve, reject) => {
+      const startedAt = Date.now();
+      const limit = Number(timeoutMs) || 120000;
+      const check = () => {
+        if (detector && detector.ready) {
+          resolve(detector);
+          return;
+        }
+        if (state.model.status === "error") {
+          reject(new Error(state.model.error || "检测模型加载失败"));
+          return;
+        }
+        if (Date.now() - startedAt > limit) {
+          reject(new Error("检测模型仍在加载，请稍候重试"));
+          return;
+        }
+        if (!detector && state.model.status === "loading") {
+          startModelLoad();
+        }
+        window.setTimeout(check, 200);
+      };
+      check();
+    });
+  }
+
+  window.RoadApp = {
+    state,
+    CLASSES,
+    CLASS_BY_ID,
+    RISK_LEVELS,
+    MODEL_INFO,
+    SAMPLES,
+    classOf,
+    assessRisk,
+    classCounts,
+    averageConfidence,
+    countAllDetections,
+    formatConfidence,
+    formatMs,
+    formatBytes,
+    formatRecordTime,
+    formatArea,
+    positionLabel,
+    formatFileStamp,
+    baseNameWithoutExtension,
+    escapeHtml,
+    icon,
+    toast,
+    openConfirm,
+    downloadBlob,
+    loadImageElement,
+    imageToStorageRef,
+    getDetector: () => detector,
+    waitForDetector,
+    startModelLoad,
+    renderDetectionPage,
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
